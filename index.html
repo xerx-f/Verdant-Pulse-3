@@ -1,0 +1,1124 @@
+cat > /mnt/user-data/outputs/verdant-pulse.html << 'ENDOFFILE'
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verdant Pulse</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Serif+Display:ital@0;1&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g0:#020c04;--g1:#071a09;--g2:#0d2e10;--g3:#165c1a;--g4:#22a02a;--g5:#2ecc38;--g6:#5eff68;
+  --neon:#00ff44;--mono:'Space Mono',monospace;--serif:'DM Serif Display',serif;
+  --theme-bg:var(--g0);--theme-text:var(--g6);--theme-accent:var(--g4);
+}
+
+/* THEMES */
+body.theme-heaven{--theme-bg:#c8eeff;--theme-text:#1a4a6b;--theme-accent:#1a6b8a;}
+body.theme-wasteland{--theme-bg:#1a1208;--theme-text:#c8a876;--theme-accent:#8b6914;}
+body.theme-inferno{--theme-bg:#0d0000;--theme-text:#ff4400;--theme-accent:#cc2200;}
+
+html,body{width:100%;height:100%;background:var(--theme-bg);color:var(--theme-text);font-family:var(--mono);overflow:hidden;user-select:none;transition:background 4s ease,color 4s ease;}
+
+/* UPDATE POPUP */
+#update-popup{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.85);}
+.update-box{border:1px solid var(--g3);background:#030f05;padding:2rem 2.4rem;max-width:440px;width:90%;border-radius:4px;position:relative;}
+.update-close{position:absolute;top:.7rem;right:.9rem;font-size:1.1rem;cursor:pointer;color:var(--g3);background:none;border:none;font-family:var(--mono);transition:color .18s;line-height:1;}
+.update-close:hover{color:var(--g6);}
+.update-title{font-family:var(--serif);font-size:1.2rem;color:var(--g4);letter-spacing:.1em;margin-bottom:.4rem;}
+.update-version{font-size:.5rem;letter-spacing:.22em;color:var(--g3);margin-bottom:1.4rem;}
+.update-item{display:flex;gap:.6rem;margin-bottom:.8rem;align-items:flex-start;}
+.update-bullet{color:var(--g4);font-size:.8rem;flex-shrink:0;margin-top:.05rem;}
+.update-text{font-size:.6rem;letter-spacing:.06em;color:var(--g5);line-height:1.6;}
+.update-warn{margin-top:1.2rem;padding:.6rem .8rem;border:1px solid #ff4400;border-radius:3px;background:rgba(255,68,0,.06);}
+.update-warn-title{font-size:.58rem;font-weight:700;color:#ff6633;letter-spacing:.1em;margin-bottom:.3rem;}
+.update-warn-text{font-size:.54rem;color:#cc4400;letter-spacing:.05em;line-height:1.5;}
+.update-ok{display:block;width:100%;margin-top:1.4rem;padding:.5rem;border:1px solid var(--g4);background:transparent;color:var(--g5);font-family:var(--mono);font-size:.6rem;letter-spacing:.16em;cursor:pointer;border-radius:2px;transition:all .18s;}
+.update-ok:hover{background:rgba(34,160,42,.12);color:var(--g6);}
+
+/* LOADING */
+#loading{position:fixed;inset:0;background:var(--g0);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;transition:opacity 1.2s ease;}
+#loading.fade-out{opacity:0;pointer-events:none}
+.load-title{font-family:var(--serif);font-size:clamp(1.4rem,3vw,2.2rem);color:var(--g4);letter-spacing:.18em;margin-bottom:3.5rem;opacity:.7;}
+.load-ring-wrap{position:relative;width:130px;height:130px;display:flex;align-items:center;justify-content:center;}
+.load-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--g3);animation:loadPulse 3.2s ease-in-out infinite;}
+.load-ring:nth-child(2){animation-delay:.6s;border-color:var(--g2);transform:scale(.82)}
+.load-ring:nth-child(3){animation-delay:1.2s;border-color:var(--g2);transform:scale(.65)}
+.load-core{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 38% 36%,var(--g4) 0%,var(--g2) 70%,transparent 100%);animation:coreBreath 3.2s ease-in-out infinite;box-shadow:0 0 28px var(--g3),0 0 8px var(--g4);}
+@keyframes loadPulse{0%,100%{opacity:.18;transform:scale(1)}50%{opacity:.55;transform:scale(1.06)}}
+@keyframes coreBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+.load-bar-wrap{margin-top:3.2rem;width:180px;height:2px;background:var(--g1);border-radius:2px;overflow:hidden;}
+.load-bar{height:100%;width:0%;background:var(--g4);box-shadow:0 0 8px var(--g4);}
+.load-pct{margin-top:.9rem;font-size:.65rem;letter-spacing:.2em;color:var(--g3);}
+
+/* TRANSITION SCREEN */
+#transition-screen{position:fixed;inset:0;z-index:8888;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 1.5s ease;}
+#transition-screen.show{opacity:1;pointer-events:all;}
+#transition-screen.heaven{background:radial-gradient(circle,#e8f6ff,#a0d8f0);}
+#transition-screen.wasteland{background:radial-gradient(circle,#2a1f08,#0d0a04);}
+#transition-screen.inferno{background:radial-gradient(circle,#300000,#0d0000);}
+.tr-title{font-family:var(--serif);font-size:clamp(2rem,7vw,4.5rem);letter-spacing:.08em;text-align:center;margin-bottom:.8rem;}
+.tr-sub{font-size:.65rem;letter-spacing:.2em;text-align:center;opacity:.7;}
+#transition-screen.heaven .tr-title{color:#1a4a6b;}
+#transition-screen.heaven .tr-sub{color:#5a8fa8;}
+#transition-screen.wasteland .tr-title{color:#c8a876;}
+#transition-screen.wasteland .tr-sub{color:#8b6914;}
+#transition-screen.inferno .tr-title{color:#ff4400;}
+#transition-screen.inferno .tr-sub{color:#cc2200;}
+
+/* ANTICHEAT WARNING */
+#anticheat-warn{position:fixed;inset:0;z-index:7777;display:flex;align-items:center;justify-content:center;background:rgba(180,0,0,.18);opacity:0;pointer-events:none;transition:opacity .3s;}
+#anticheat-warn.show{opacity:1;pointer-events:all;}
+.ac-box{border:2px solid #ff2200;background:#0d0000;padding:1.5rem 2rem;border-radius:4px;text-align:center;max-width:360px;}
+.ac-title{font-size:1rem;font-weight:700;color:#ff2200;letter-spacing:.1em;margin-bottom:.5rem;font-family:var(--mono);}
+.ac-sub{font-size:.58rem;color:#cc2200;letter-spacing:.08em;line-height:1.6;}
+.ac-timer{font-size:1.8rem;font-weight:700;color:#ff4400;margin-top:.8rem;font-family:var(--mono);}
+
+/* CANVAS */
+#bg-canvas{position:fixed;inset:0;pointer-events:none;z-index:0;}
+#heaven-canvas,#wasteland-canvas,#inferno-canvas{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity 3s ease;}
+#heaven-canvas.show,#wasteland-canvas.show,#inferno-canvas.show{opacity:1;}
+
+/* GAME */
+#game{position:fixed;inset:0;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;grid-template-areas:"header header""stage shop";opacity:0;transition:opacity 1s ease .3s;z-index:2;}
+#game.visible{opacity:1}
+
+/* HEADER */
+#header{grid-area:header;padding:.5rem 1.1rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--g2);background:rgba(2,12,4,.9);backdrop-filter:blur(6px);gap:.6rem;transition:background 4s,border-color 4s;}
+body.theme-heaven #header{background:rgba(240,248,255,.92);border-color:#a8d8f0;}
+body.theme-wasteland #header{background:rgba(26,18,8,.92);border-color:#4a3210;}
+body.theme-inferno #header{background:rgba(13,0,0,.92);border-color:#660000;}
+.hdr-title{font-family:var(--serif);font-size:.9rem;letter-spacing:.12em;color:var(--theme-accent);opacity:.85;white-space:nowrap;}
+.hdr-center{display:flex;align-items:center;gap:.8rem;flex:1;justify-content:center;flex-wrap:wrap;}
+.hdr-stat{text-align:center;}
+.hdr-stat-val{font-size:.92rem;font-weight:700;color:var(--theme-text);letter-spacing:.04em;line-height:1;}
+.hdr-stat-lbl{font-size:.42rem;letter-spacing:.2em;color:var(--theme-accent);text-transform:uppercase;margin-top:.1rem;opacity:.7;}
+.hdr-div{width:1px;height:22px;background:var(--g2);transition:background 4s;}
+body.theme-heaven .hdr-div{background:#a8d8f0;}
+body.theme-wasteland .hdr-div{background:#4a3210;}
+body.theme-inferno .hdr-div{background:#660000;}
+.hdr-stage{font-size:.45rem;letter-spacing:.18em;color:var(--theme-accent);text-align:center;padding:.12rem .45rem;border:1px solid var(--g2);border-radius:2px;line-height:1.6;white-space:nowrap;transition:all 4s;}
+.hdr-stage span{display:block;font-size:.6rem;letter-spacing:.1em;transition:color 4s;}
+.theme-badge{font-size:.44rem;letter-spacing:.14em;padding:.1rem .4rem;border-radius:2px;border:1px solid;margin-left:.4rem;}
+.theme-badge.heaven{border-color:gold;color:gold;background:rgba(255,215,0,.08);}
+.theme-badge.wasteland{border-color:#8b6914;color:#c8a876;background:rgba(139,105,20,.08);}
+.theme-badge.inferno{border-color:#ff4400;color:#ff6633;background:rgba(255,68,0,.08);}
+
+/* STAGE */
+#stage{grid-area:stage;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+#milestone-row{position:absolute;top:.5rem;left:50%;transform:translateX(-50%);display:flex;gap:.3rem;z-index:5;pointer-events:none;}
+.ms-pip{width:5px;height:5px;border-radius:50%;border:1px solid var(--g3);background:transparent;transition:all .4s;}
+.ms-pip.done{background:var(--g4);border-color:var(--g4);}
+
+#stats-strip{display:flex;gap:1rem;margin-top:.9rem;z-index:3;flex-wrap:wrap;justify-content:center;}
+.ss-item{text-align:center;}
+.ss-val{font-size:.65rem;font-weight:700;color:var(--theme-accent);letter-spacing:.04em;}
+.ss-lbl{font-size:.41rem;letter-spacing:.15em;color:var(--g3);text-transform:uppercase;margin-top:.08rem;}
+
+/* ORB */
+#orb-wrap{position:relative;cursor:pointer;z-index:3;touch-action:none;-webkit-tap-highlight-color:transparent;}
+.orb-aura{position:absolute;border-radius:50%;border:1px solid var(--g3);opacity:0;pointer-events:none;animation:auraIdle 5s ease-in-out infinite;}
+.orb-aura:nth-child(1){width:calc(100% + 50px);height:calc(100% + 50px);top:-25px;left:-25px;}
+.orb-aura:nth-child(2){width:calc(100% + 95px);height:calc(100% + 95px);top:-47px;left:-47px;animation-delay:1.6s}
+.orb-aura:nth-child(3){width:calc(100% + 150px);height:calc(100% + 150px);top:-75px;left:-75px;animation-delay:3.1s}
+@keyframes auraIdle{0%,100%{opacity:0;transform:scale(.96)}40%{opacity:.2;transform:scale(1)}}
+#orb{border-radius:50%;background:radial-gradient(circle at 38% 34%,var(--g6) 0%,var(--g4) 28%,var(--g2) 72%,transparent 100%);box-shadow:0 0 40px var(--g3),0 0 16px var(--g4),inset 0 0 22px rgba(0,255,68,.08);position:relative;z-index:1;transition:background 4s,box-shadow 4s;}
+body.theme-heaven #orb{background:radial-gradient(circle at 38% 34%,#fff8d0 0%,#ffd700 30%,#a8d8f0 72%,transparent 100%);box-shadow:0 0 60px rgba(255,215,0,.5),0 0 30px rgba(255,255,255,.6),inset 0 0 30px rgba(255,215,0,.2);}
+body.theme-wasteland #orb{background:radial-gradient(circle at 38% 34%,#e8c87a 0%,#8b6914 30%,#3d2a06 72%,transparent 100%);box-shadow:0 0 40px rgba(139,105,20,.4),0 0 15px rgba(200,168,118,.3);}
+body.theme-inferno #orb{background:radial-gradient(circle at 38% 34%,#ffaa44 0%,#cc2200 30%,#330000 72%,transparent 100%);box-shadow:0 0 60px rgba(204,34,0,.6),0 0 30px rgba(255,68,0,.5),inset 0 0 30px rgba(255,68,0,.2);}
+#orb.clicked{animation:orbClick .22s ease-out forwards;}
+@keyframes orbClick{0%{transform:scale(1)}30%{transform:scale(1.08)}70%{transform:scale(.97)}100%{transform:scale(1)}}
+#orb.frenzy-active{animation:frenzyPulse .35s ease-in-out infinite;}
+@keyframes frenzyPulse{0%,100%{filter:brightness(1.4)}50%{filter:brightness(1.9)}}
+#orb.overcharge-active{animation:ocGlow 1s ease-in-out infinite;}
+@keyframes ocGlow{0%,100%{filter:brightness(1.2)}50%{filter:brightness(1.6)}}
+#fill-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--g4) calc(var(--fill)*1%),transparent calc(var(--fill)*1%));opacity:.35;pointer-events:none;--fill:0;transition:background 4s;}
+body.theme-heaven #fill-ring{background:conic-gradient(gold calc(var(--fill)*1%),transparent calc(var(--fill)*1%));opacity:.5;}
+body.theme-wasteland #fill-ring{background:conic-gradient(#8b6914 calc(var(--fill)*1%),transparent calc(var(--fill)*1%));}
+body.theme-inferno #fill-ring{background:conic-gradient(#cc2200 calc(var(--fill)*1%),transparent calc(var(--fill)*1%));opacity:.5;}
+#combo-display{position:absolute;top:-2.4rem;left:50%;transform:translateX(-50%);font-size:.58rem;letter-spacing:.1em;color:var(--neon);opacity:0;transition:opacity .3s;white-space:nowrap;}
+#combo-display.show{opacity:1;}
+
+/* PARTICLES */
+.click-particle{position:fixed;pointer-events:none;border-radius:50%;background:var(--g5);z-index:50;animation:particleFly var(--dur) ease-out forwards;}
+@keyframes particleFly{0%{opacity:.85;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(.15)}}
+.click-number{position:fixed;pointer-events:none;font-size:.68rem;font-weight:700;color:var(--g6);z-index:51;letter-spacing:.06em;animation:numFloat .95s ease-out forwards;}
+@keyframes numFloat{0%{opacity:.9;transform:translateY(0)}100%{opacity:0;transform:translateY(-52px)}}
+.pulse-ring{position:fixed;border-radius:50%;border:2px solid var(--g4);pointer-events:none;z-index:40;animation:ringBurst .85s ease-out forwards;}
+@keyframes ringBurst{0%{opacity:.7;transform:scale(.5)}100%{opacity:0;transform:scale(2.8)}}
+
+/* ABILITIES */
+#ability-bar{display:flex;gap:.45rem;margin-top:1rem;z-index:3;flex-wrap:wrap;justify-content:center;max-width:500px;}
+.ability-btn{padding:.35rem .8rem;border:1px solid var(--g3);background:rgba(7,26,9,.75);color:var(--g4);font-family:var(--mono);font-size:.52rem;letter-spacing:.1em;cursor:pointer;border-radius:2px;transition:all .18s;position:relative;overflow:hidden;}
+.ability-btn:hover:not(:disabled){border-color:var(--g4);color:var(--g6);background:rgba(13,46,16,.85);}
+.ability-btn:disabled{opacity:.28;cursor:default;}
+.ability-btn.oc-btn{border-color:var(--neon);color:var(--neon);}
+.ability-btn.fz-btn{border-color:#ff6b35;color:#ff6b35;}
+.ability-btn.vd-btn{border-color:#8b5cf6;color:#8b5cf6;}
+.ability-btn.dv-btn{border-color:gold;color:gold;}
+.ability-btn.hv-btn{border-color:#ff2200;color:#ff2200;}
+.ability-cd{position:absolute;bottom:0;left:0;height:2px;background:currentColor;opacity:.45;}
+#oc-timer{font-size:.54rem;letter-spacing:.14em;color:var(--neon);opacity:0;transition:opacity .3s;text-align:center;margin-top:.35rem;}
+#oc-timer.show{opacity:1;}
+#eps-display{margin-top:.4rem;font-size:.52rem;letter-spacing:.14em;color:var(--g3);}
+
+/* PROGRESS */
+#progress-wrap{position:absolute;bottom:.9rem;left:50%;transform:translateX(-50%);width:clamp(160px,42vw,400px);z-index:3;}
+.prog-label{font-size:.44rem;letter-spacing:.18em;color:var(--g2);margin-bottom:.25rem;text-align:center;}
+.prog-track{height:2px;background:var(--g1);border-radius:2px;overflow:hidden;}
+.prog-fill{height:100%;background:var(--g4);border-radius:2px;box-shadow:0 0 8px var(--g4);transition:width .5s ease,background 4s,box-shadow 4s;}
+body.theme-heaven .prog-fill{background:gold;box-shadow:0 0 12px gold;}
+body.theme-wasteland .prog-fill{background:#8b6914;box-shadow:0 0 8px #8b6914;}
+body.theme-inferno .prog-fill{background:#cc2200;box-shadow:0 0 12px #ff2200;}
+
+/* SHOP */
+#shop{grid-area:shop;width:clamp(230px,26vw,318px);border-left:1px solid var(--g2);background:rgba(2,10,3,.93);display:flex;flex-direction:column;overflow:hidden;transition:background 4s,border-color 4s;}
+body.theme-heaven #shop{background:rgba(232,244,253,.94);border-color:#a8d8f0;}
+body.theme-wasteland #shop{background:rgba(20,14,4,.94);border-color:#4a3210;}
+body.theme-inferno #shop{background:rgba(10,0,0,.94);border-color:#660000;}
+.shop-header{padding:.5rem .85rem .35rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(22,92,26,.3);}
+.shop-header-title{font-size:.48rem;letter-spacing:.24em;color:var(--g2);text-transform:uppercase;}
+.shop-tabs{display:flex;gap:.25rem;}
+.shop-tab{font-size:.44rem;letter-spacing:.12em;padding:.14rem .34rem;border:1px solid var(--g2);border-radius:2px;cursor:pointer;color:var(--g3);background:transparent;font-family:var(--mono);transition:all .18s;}
+.shop-tab.active{border-color:var(--theme-accent);color:var(--theme-accent);background:rgba(34,160,42,.08);}
+#shop-list{flex:1;overflow-y:auto;padding:.35rem .42rem .7rem;scrollbar-width:thin;scrollbar-color:var(--g2) transparent;}
+.upgrade{border:1px solid var(--g2);border-radius:3px;padding:.46rem .55rem;margin-bottom:.32rem;cursor:pointer;transition:all .18s;background:rgba(7,26,9,.5);position:relative;overflow:hidden;}
+.upgrade::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(46,204,56,.05),transparent);transform:translateX(-100%);transition:transform .35s;}
+.upgrade:hover::before{transform:translateX(100%)}
+.upgrade:hover{border-color:var(--g3);}
+.upgrade.affordable:hover{border-color:var(--theme-accent);}
+.upgrade.cant-afford{opacity:.34;cursor:default;}
+.upgrade.locked{opacity:.14;cursor:default;pointer-events:none}
+.upgrade.maxed{opacity:.42;cursor:default;border-style:dashed;}
+body.theme-heaven .upgrade{background:rgba(255,255,255,.38);border-color:rgba(168,216,240,.45);}
+body.theme-wasteland .upgrade{background:rgba(40,25,5,.5);border-color:rgba(74,50,16,.5);}
+body.theme-inferno .upgrade{background:rgba(30,0,0,.5);border-color:rgba(100,0,0,.5);}
+.upg-name{font-size:.64rem;font-weight:700;color:var(--g5);letter-spacing:.05em;margin-bottom:.1rem;}
+body.theme-heaven .upg-name{color:#1a4a6b;}
+body.theme-wasteland .upg-name{color:#c8a876;}
+body.theme-inferno .upg-name{color:#ff6633;}
+.upg-desc{font-size:.5rem;color:var(--g3);letter-spacing:.03em;line-height:1.45;margin-bottom:.25rem;}
+.upg-footer{display:flex;align-items:center;justify-content:space-between;}
+.upg-cost{font-size:.58rem;font-weight:700;color:var(--theme-accent);letter-spacing:.07em;}
+.upg-owned{font-size:.46rem;color:var(--g2);}
+.upg-tag{display:inline-block;font-size:.4rem;letter-spacing:.13em;padding:.04rem .22rem;border:1px solid var(--g2);border-radius:1px;color:var(--g2);margin-bottom:.2rem;text-transform:uppercase;}
+.milestone-card{border:1px solid var(--g2);border-radius:3px;padding:.42rem .5rem;margin-bottom:.3rem;background:rgba(7,26,9,.4);display:flex;align-items:center;gap:.5rem;}
+.milestone-card.done{border-color:var(--g3);background:rgba(13,46,16,.4);}
+.ms-icon{font-size:.9rem;flex-shrink:0;}
+.ms-info{flex:1;}
+.ms-name{font-size:.58rem;font-weight:700;color:var(--theme-accent);letter-spacing:.05em;}
+.ms-desc{font-size:.46rem;color:var(--g3);letter-spacing:.03em;margin-top:.07rem;}
+.ms-reward{font-size:.46rem;color:var(--g5);letter-spacing:.04em;margin-top:.07rem;}
+.ms-check{font-size:.8rem;color:var(--theme-accent);}
+
+/* END */
+#endscreen{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 1.5s ease;}
+#endscreen.show{opacity:1;pointer-events:all;}
+#end-canvas{position:absolute;inset:0;pointer-events:none;}
+.end-title{font-family:var(--serif);font-size:clamp(2rem,6vw,3.8rem);letter-spacing:.06em;margin-bottom:.5rem;position:relative;z-index:1;text-align:center;}
+.end-sub{font-size:.58rem;letter-spacing:.18em;margin-bottom:1.8rem;position:relative;z-index:1;text-align:center;opacity:.7;}
+.end-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-bottom:2rem;position:relative;z-index:1;max-width:460px;width:90%;}
+.end-stat{text-align:center;border:1px solid var(--g2);border-radius:3px;padding:.5rem .6rem;background:rgba(7,26,9,.5);}
+.end-stat-val{font-size:.9rem;font-weight:700;color:var(--g5);}
+.end-stat-lbl{font-size:.42rem;letter-spacing:.14em;color:var(--g3);margin-top:.16rem;}
+.end-btns{display:flex;gap:.9rem;position:relative;z-index:1;flex-wrap:wrap;justify-content:center;}
+.end-btn{padding:.6rem 1.5rem;border:1px solid var(--g3);background:transparent;color:var(--g5);font-family:var(--mono);font-size:.65rem;letter-spacing:.12em;cursor:pointer;border-radius:2px;transition:all .18s;text-transform:uppercase;}
+.end-btn:hover{border-color:var(--g4);background:rgba(34,160,42,.12);color:var(--g6);}
+.end-btn.prestige{border-color:var(--neon);color:var(--neon);}
+.end-btn.prestige:hover{background:rgba(0,255,68,.1);}
+.prestige-bonus{font-size:.52rem;color:var(--g3);margin-top:.8rem;position:relative;z-index:1;text-align:center;}
+
+#prestige-badge{display:none;position:fixed;top:.55rem;left:50%;transform:translateX(-50%);z-index:10;font-size:.48rem;letter-spacing:.15em;color:var(--neon);border:1px solid rgba(0,255,68,.3);padding:.17rem .5rem;border-radius:2px;background:rgba(0,255,68,.06);pointer-events:none;}
+#toast{position:fixed;bottom:1.6rem;left:50%;transform:translateX(-50%);font-size:.56rem;letter-spacing:.11em;color:var(--g5);border:1px solid var(--g3);background:rgba(7,26,9,.95);padding:.32rem .8rem;border-radius:2px;z-index:800;opacity:0;pointer-events:none;transition:opacity .3s ease;white-space:nowrap;}
+#toast.show{opacity:1;}
+#event-flash{position:fixed;inset:0;z-index:500;pointer-events:none;opacity:0;transition:opacity .1s;background:rgba(0,255,68,.04);}
+#event-flash.flash{opacity:1;}
+</style>
+</head>
+<body>
+
+<!-- UPDATE POPUP -->
+<div id="update-popup">
+  <div class="update-box">
+    <button class="update-close" onclick="closeUpdate()">✕</button>
+    <div class="update-title">verdant pulse</div>
+    <div class="update-version">ACTUALIZACIÓN v3.0 — NOTAS DE PARCHE</div>
+    <div class="update-item"><div class="update-bullet">✦</div><div class="update-text">Nuevas etapas de mundo agregadas: Cielo, Mundo Abandonado, Inframundo. Cada una se activa al alcanzar su umbral de energía.</div></div>
+    <div class="update-item"><div class="update-bullet">✦</div><div class="update-text">Multiplicadores y costos rebalanceados — la progresión es más lenta y satisfactoria.</div></div>
+    <div class="update-item"><div class="update-bullet">✦</div><div class="update-text">Nuevas habilidades pasivas y activas en etapas avanzadas.</div></div>
+    <div class="update-warn">
+      <div class="update-warn-title">⚠ SISTEMA ANTICHEAT ACTIVO</div>
+      <div class="update-warn-text">Más de 10 clicks por segundo es considerado uso de autoclicker. Al detectarse, el orbe se bloqueará por <strong style="color:#ff4400">10 segundos</strong> y se mostrará una advertencia. Jugá limpio.</div>
+    </div>
+    <button class="update-ok" onclick="closeUpdate()">entendido — empezar</button>
+  </div>
+</div>
+
+<div id="prestige-badge">✦ prestige activo</div>
+<div id="loading" style="display:none;">
+  <div class="load-title">verdant pulse</div>
+  <div class="load-ring-wrap"><div class="load-ring"></div><div class="load-ring"></div><div class="load-ring"></div><div class="load-core"></div></div>
+  <div class="load-bar-wrap"><div class="load-bar" id="load-bar"></div></div>
+  <div class="load-pct" id="load-pct">0%</div>
+</div>
+
+<!-- ANTICHEAT WARNING -->
+<div id="anticheat-warn">
+  <div class="ac-box">
+    <div class="ac-title">⚠ ANTICHEAT</div>
+    <div class="ac-sub">Se detectaron más de 10 clicks por segundo.<br>Esto no está permitido.<br>El orbe está bloqueado.</div>
+    <div class="ac-timer" id="ac-countdown">10</div>
+  </div>
+</div>
+
+<!-- TRANSITION SCREEN -->
+<div id="transition-screen">
+  <div class="tr-title" id="tr-title"></div>
+  <div class="tr-sub" id="tr-sub"></div>
+</div>
+
+<canvas id="bg-canvas"></canvas>
+<canvas id="heaven-canvas"></canvas>
+<canvas id="wasteland-canvas"></canvas>
+<canvas id="inferno-canvas"></canvas>
+<div id="toast"></div>
+<div id="event-flash"></div>
+
+<div id="game">
+  <div id="header">
+    <div class="hdr-title">verdant pulse</div>
+    <div class="hdr-center">
+      <div class="hdr-stat"><div class="hdr-stat-val" id="energy-display">0</div><div class="hdr-stat-lbl">energía vital</div></div>
+      <div class="hdr-div"></div>
+      <div class="hdr-stat"><div class="hdr-stat-val" id="total-display">0</div><div class="hdr-stat-lbl">total</div></div>
+      <div class="hdr-div"></div>
+      <div class="hdr-stat"><div class="hdr-stat-val" id="eps-hdr">0/s</div><div class="hdr-stat-lbl">velocidad</div></div>
+      <div class="hdr-div"></div>
+      <div class="hdr-stat"><div class="hdr-stat-val" id="clicks-display">0</div><div class="hdr-stat-lbl">clicks</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:.4rem;">
+      <div id="theme-badge-wrap"></div>
+      <div class="hdr-stage"><span id="stage-name">GERMINACIÓN</span></div>
+    </div>
+  </div>
+
+  <div id="stage">
+    <div id="milestone-row"></div>
+    <div id="orb-wrap">
+      <div class="orb-aura"></div><div class="orb-aura"></div><div class="orb-aura"></div>
+      <div id="orb"><div id="fill-ring"></div><div id="combo-display"></div></div>
+    </div>
+    <div id="stats-strip">
+      <div class="ss-item"><div class="ss-val" id="cps-val">1</div><div class="ss-lbl">ev/click</div></div>
+      <div class="ss-item"><div class="ss-val" id="mult-val">×1</div><div class="ss-lbl">multiplicador</div></div>
+      <div class="ss-item"><div class="ss-val" id="auto-val">0</div><div class="ss-lbl">auto/s</div></div>
+      <div class="ss-item"><div class="ss-val" id="prestige-val">×1</div><div class="ss-lbl">prestige</div></div>
+    </div>
+    <div id="ability-bar"></div>
+    <div id="oc-timer"></div>
+    <div id="eps-display">0 ev/s</div>
+    <div id="progress-wrap">
+      <div class="prog-label" id="prog-label">PULSO VITAL — <span id="prog-pct">0.000%</span></div>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div id="shop">
+    <div class="shop-header">
+      <div class="shop-header-title">tienda</div>
+      <div class="shop-tabs">
+        <button class="shop-tab active" onclick="switchTab('upgrades')">mejoras</button>
+        <button class="shop-tab" onclick="switchTab('milestones')">logros</button>
+      </div>
+    </div>
+    <div id="shop-list"></div>
+  </div>
+</div>
+
+<div id="endscreen">
+  <canvas id="end-canvas"></canvas>
+  <div class="end-title" id="end-title">fin del ciclo</div>
+  <div class="end-sub" id="end-sub">la energía fue liberada</div>
+  <div class="end-stats">
+    <div class="end-stat"><div class="end-stat-val" id="end-total">0</div><div class="end-stat-lbl">ev generados</div></div>
+    <div class="end-stat"><div class="end-stat-val" id="end-clicks">0</div><div class="end-stat-lbl">clicks</div></div>
+    <div class="end-stat"><div class="end-stat-val" id="end-time">0m</div><div class="end-stat-lbl">duración</div></div>
+  </div>
+  <div class="end-btns">
+    <button class="end-btn prestige" onclick="doPrestige()">✦ prestige ×<span id="prestige-mult-btn">1.5</span></button>
+    <button class="end-btn" onclick="doComplete()">cerrar run</button>
+  </div>
+  <div class="prestige-bonus" id="prestige-bonus-txt"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  VERDANT PULSE v4 — MULTITHEME + ANTICHEAT
+// ═══════════════════════════════════════════════════════
+
+const G = {
+  energy:0, totalEarned:0, clickPower:1, multiplier:1,
+  prestigeMult: parseFloat(localStorage.getItem('vp_prestige')||'1'),
+  prestigeCount: parseInt(localStorage.getItem('vp_prestige_n')||'0'),
+  autoClickers:0, comboCount:0, comboMax:1, totalClicks:0,
+
+  // anticheat
+  clicksInWindow:[], acBlocked:false, acBlockEnd:0, acWarnings:0,
+
+  // abilities
+  overchargeAvail:false,overchargeActive:false,overchargeEnd:0,ocCooldown:false,ocCooldownEnd:0,
+  frenzyAvail:false,frenzyActive:false,frenzyEnd:0,frenzyCD:false,
+  voidAvail:false,voidActive:false,voidEnd:0,voidCD:false,
+  divineAvail:false,divineActive:false,divineEnd:0,divineCD:false,
+  infernoAvail:false,infernoActive:false,infernoEnd:0,infernoCD:false,
+
+  // passives
+  echoAvail:false,echoTimer:0,
+  bloomAvail:false,bloomTimer:0,
+  pulseChainAvail:false,pulseChainTimer:0,
+  novaAvail:false,novaTimer:0,
+  harmonicsAvail:false,harmonicsTimer:0,
+  soulDrainAvail:false,soulDrainTimer:0,
+
+  // world
+  worldTheme:'green', // green, heaven, wasteland, inferno
+  heavenUnlocked:false,wastelandUnlocked:false,infernoUnlocked:false,
+
+  stage:1, gameOver:false, startTime:Date.now(),
+
+  // THRESHOLDS — very large
+  // Heaven: 500 trillion = 5e14
+  // Wasteland: 500 sextillion = 5e23
+  // Inferno: 600 * octillion = 600 * 1e27 = 6e29
+  // End: 1e31
+  endThreshold: 1e31,
+  heavenThreshold: 5e14,
+  wastelandThreshold: 5e23,
+  infernoThreshold: 6e29,
+
+  upgrades:{}, milestones:{}, tab:'upgrades',
+};
+
+// STAGE thresholds — much harder
+const STAGES = {
+  1:{name:'GERMINACIÓN',  thresh:0},
+  2:{name:'CRECIMIENTO',  thresh:1e5},
+  3:{name:'FLORACIÓN',    thresh:5e7},
+  4:{name:'SOBRECARGA',   thresh:8e9},
+  5:{name:'COLAPSO',      thresh:4e11},
+  6:{name:'SINGULARIDAD', thresh:2e13},
+  7:{name:'ASCENSIÓN',    thresh:5e15},
+  8:{name:'TRASCENDENCIA',thresh:8e18},
+  9:{name:'VACÍO',        thresh:5e21},
+  10:{name:'ETERNIDAD',   thresh:5e25},
+};
+
+// UPGRADES — massively nerfed multipliers, high costs
+const UPGRADES = [
+  // S1 — germinación
+  {id:'c1a',s:1,name:'toque básico i',       desc:'+1 ev/click',                           cost:40,    sc:2.0,  fx:'click',v:1,   max:12},
+  {id:'m1a',s:1,name:'multiplicador ×1.5',   desc:'×1.5 — moderado',                       cost:120,   sc:2.8,  fx:'mult', v:1.5, max:1},
+  {id:'a1a',s:1,name:'auto-pulse i',         desc:'0.3 ev/s automático',                   cost:200,   sc:1.9,  fx:'auto', v:.3,  max:8},
+  {id:'sz1',s:1,name:'nodo expandido',       desc:'el orbe crece',                          cost:300,   sc:3.0,  fx:'size', v:10,  max:3},
+  {id:'c1b',s:1,name:'canalización i',       desc:'+2 ev/click',                           cost:600,   sc:2.1,  fx:'click',v:2,   max:6},
+  {id:'cbo',s:1,name:'instinto combo',       desc:'activa sistema de combo',               cost:900,   sc:99,   fx:'combo',v:1,   max:1},
+  {id:'a1b',s:1,name:'raíz nutriente',       desc:'1 ev/s automático',                     cost:1500,  sc:2.0,  fx:'auto', v:1,   max:6},
+  {id:'m1b',s:1,name:'multiplicador ×1.8',   desc:'×1.8 — lento y constante',              cost:3000,  sc:3.0,  fx:'mult', v:1.8, max:1},
+  {id:'c1c',s:1,name:'pulso profundo i',     desc:'+5 ev/click',                           cost:5000,  sc:2.2,  fx:'click',v:5,   max:5},
+  {id:'a1c',s:1,name:'red de esporas',       desc:'4 ev/s automático',                     cost:8000,  sc:2.0,  fx:'auto', v:4,   max:5},
+
+  // S2 — crecimiento
+  {id:'m2a',s:2,name:'multiplicador ×2',     desc:'×2 — el primero real',                  cost:20000, sc:3.2,  fx:'mult', v:2,   max:1},
+  {id:'oc0',s:2,name:'sobrecarga vital',     desc:'habilidad: 6s ×2.5 (cd 45s)',           cost:35000, sc:99,   fx:'overcharge',v:1,max:1},
+  {id:'a2a',s:2,name:'micelios activos',     desc:'20 ev/s automático',                    cost:50000, sc:2.0,  fx:'auto', v:20,  max:7},
+  {id:'c2a',s:2,name:'resonancia celular',   desc:'+18 ev/click',                          cost:80000, sc:2.4,  fx:'click',v:18,  max:5},
+  {id:'m2b',s:2,name:'multiplicador ×2.5',   desc:'×2.5',                                  cost:180000,sc:3.5,  fx:'mult', v:2.5, max:1},
+  {id:'ech',s:2,name:'eco de pulso',         desc:'pasivo: cada 15s click ×12',            cost:280000,sc:99,   fx:'echo', v:1,   max:1},
+  {id:'a2b',s:2,name:'venas de luz',         desc:'100 ev/s automático',                   cost:500000,sc:2.1,  fx:'auto', v:100, max:6},
+  {id:'sz2',s:2,name:'núcleo expandido',     desc:'el orbe sigue creciendo',               cost:800000,sc:99,   fx:'size', v:14,  max:3},
+  {id:'m2c',s:2,name:'multiplicador ×3',     desc:'×3',                                    cost:2e6,   sc:3.8,  fx:'mult', v:3,   max:1},
+  {id:'c2b',s:2,name:'pulso profundo ii',    desc:'+50 ev/click',                          cost:4e6,   sc:2.5,  fx:'click',v:50,  max:4},
+
+  // S3 — floración
+  {id:'frz',s:3,name:'frenesí vital',        desc:'habilidad: 8s ×5 (cd 120s)',            cost:15e6,  sc:99,   fx:'frenzy',v:1,  max:1},
+  {id:'a3a',s:3,name:'corriente profunda',   desc:'700 ev/s automático',                   cost:20e6,  sc:2.1,  fx:'auto', v:700, max:7},
+  {id:'blm',s:3,name:'floración cuántica',   desc:'pasivo: cada 50s ráfaga grande',        cost:35e6,  sc:99,   fx:'bloom',v:1,   max:1},
+  {id:'m3a',s:3,name:'multiplicador ×4',     desc:'×4',                                    cost:70e6,  sc:4.0,  fx:'mult', v:4,   max:1},
+  {id:'c3a',s:3,name:'resonancia orgánica',  desc:'+200 ev/click',                         cost:130e6, sc:2.6,  fx:'click',v:200, max:4},
+  {id:'a3b',s:3,name:'colapso micelial',     desc:'4000 ev/s automático',                  cost:250e6, sc:2.2,  fx:'auto', v:4000,max:6},
+  {id:'pch',s:3,name:'pulse chain',          desc:'pasivo: cada 25s explota en anillos',   cost:500e6, sc:99,   fx:'pchain',v:1,  max:1},
+  {id:'m3b',s:3,name:'multiplicador ×5',     desc:'×5',                                    cost:1.2e9, sc:4.5,  fx:'mult', v:5,   max:1},
+  {id:'a3c',s:3,name:'tormenta vital',       desc:'25000 ev/s automático',                 cost:3e9,   sc:2.3,  fx:'auto', v:25000,max:5},
+  {id:'c3b',s:3,name:'pulso profundo iii',   desc:'+1000 ev/click',                        cost:8e9,   sc:2.7,  fx:'click',v:1000,max:4},
+
+  // S4 — sobrecarga
+  {id:'vd0',s:4,name:'drenaje del vacío',    desc:'habilidad: 12s ×15 (cd 3min)',          cost:30e9,  sc:99,   fx:'void', v:1,   max:1},
+  {id:'a4a',s:4,name:'bucle de energía',     desc:'150k ev/s automático',                  cost:50e9,  sc:2.3,  fx:'auto', v:150000,max:6},
+  {id:'m4a',s:4,name:'multiplicador ×7',     desc:'×7',                                    cost:120e9, sc:5.0,  fx:'mult', v:7,   max:1},
+  {id:'nov',s:4,name:'nova orgánica',        desc:'pasivo: cada 70s explosión masiva',     cost:250e9, sc:99,   fx:'nova', v:1,   max:1},
+  {id:'c4a',s:4,name:'canalización suprema', desc:'+8000 ev/click',                        cost:500e9, sc:2.9,  fx:'click',v:8000,max:4},
+  {id:'a4b',s:4,name:'maelström vital',      desc:'1M ev/s automático',                    cost:1.2e12,sc:2.4,  fx:'auto', v:1e6, max:5},
+  {id:'m4b',s:4,name:'multiplicador ×10',    desc:'×10 — décimo hito',                     cost:3e12,  sc:5.5,  fx:'mult', v:10,  max:1},
+  {id:'hrm',s:4,name:'armónicos del pulso',  desc:'pasivo: cada 12s bonus de total',       cost:8e12,  sc:99,   fx:'harm', v:1,   max:1},
+
+  // S5 — colapso
+  {id:'a5a',s:5,name:'colapso cuántico',     desc:'6M ev/s automático',                    cost:15e12, sc:2.4,  fx:'auto', v:6e6, max:6},
+  {id:'m5a',s:5,name:'multiplicador ×15',    desc:'×15',                                   cost:40e12, sc:6.0,  fx:'mult', v:15,  max:1},
+  {id:'c5a',s:5,name:'eco del universo i',   desc:'+60k ev/click',                         cost:100e12,sc:3.1,  fx:'click',v:60000,max:4},
+  {id:'a5b',s:5,name:'enjambre de luz',      desc:'40M ev/s automático',                   cost:400e12,sc:2.5,  fx:'auto', v:4e7, max:5},
+  {id:'m5b',s:5,name:'multiplicador ×20',    desc:'×20',                                   cost:1.5e15,sc:6.5,  fx:'mult', v:20,  max:1},
+
+  // S6 — singularidad
+  {id:'dv0',s:6,name:'intervención divina',  desc:'habilidad: 20s ×30 (cd 4min)',          cost:5e15,  sc:99,   fx:'divine',v:1,  max:1},
+  {id:'a6a',s:6,name:'singularidad verde',   desc:'200M ev/s automático',                  cost:8e15,  sc:2.5,  fx:'auto', v:2e8, max:5},
+  {id:'m6a',s:6,name:'multiplicador ×30',    desc:'×30',                                   cost:25e15, sc:7.0,  fx:'mult', v:30,  max:1},
+  {id:'c6a',s:6,name:'eco del universo ii',  desc:'+2M ev/click',                          cost:80e15, sc:3.3,  fx:'click',v:2e6, max:3},
+  {id:'a6b',s:6,name:'tormenta de luz',      desc:'1.5B ev/s automático',                  cost:300e15,sc:2.6,  fx:'auto', v:1.5e9,max:4},
+
+  // S7 — ascensión
+  {id:'a7a',s:7,name:'coro celestial',       desc:'10B ev/s automático',                   cost:1e18,  sc:2.6,  fx:'auto', v:1e10,max:5},
+  {id:'m7a',s:7,name:'multiplicador ×50',    desc:'×50',                                   cost:5e18,  sc:7.5,  fx:'mult', v:50,  max:1},
+  {id:'c7a',s:7,name:'mano del destino',     desc:'+20M ev/click',                         cost:15e18, sc:3.5,  fx:'click',v:2e7, max:3},
+  {id:'a7b',s:7,name:'marea celestial',      desc:'80B ev/s automático',                   cost:60e18, sc:2.7,  fx:'auto', v:8e10,max:4},
+
+  // S8 — trascendencia
+  {id:'a8a',s:8,name:'flujo trascendente',   desc:'500B ev/s automático',                  cost:5e21,  sc:2.7,  fx:'auto', v:5e11,max:5},
+  {id:'m8a',s:8,name:'multiplicador ×100',   desc:'×100 — triple dígito',                  cost:20e21, sc:8.0,  fx:'mult', v:100, max:1},
+  {id:'c8a',s:8,name:'voluntad cósmica',     desc:'+200M ev/click',                        cost:80e21, sc:3.8,  fx:'click',v:2e8, max:3},
+
+  // S9 — vacío
+  {id:'inf',s:9,name:'furia del infierno',   desc:'habilidad: 25s ×80 (cd 6min)',          cost:1e24,  sc:99,   fx:'inferno',v:1, max:1},
+  {id:'a9a',s:9,name:'abismo vital',         desc:'3T ev/s automático',                    cost:2e24,  sc:2.8,  fx:'auto', v:3e12,max:5},
+  {id:'m9a',s:9,name:'multiplicador ×200',   desc:'×200',                                  cost:8e24,  sc:9.0,  fx:'mult', v:200, max:1},
+  {id:'sd0',s:9,name:'drenar almas',         desc:'pasivo: cada 8s robar energía del vacío',cost:25e24,sc:99,   fx:'soul', v:1,   max:1},
+  {id:'c9a',s:9,name:'grito del abismo',     desc:'+2B ev/click',                          cost:80e24, sc:4.0,  fx:'click',v:2e9, max:3},
+
+  // S10 — eternidad
+  {id:'a10a',s:10,name:'eternidad pura',     desc:'20T ev/s automático',                   cost:1e27,  sc:3.0,  fx:'auto', v:2e13,max:5},
+  {id:'m10a',s:10,name:'multiplicador ×500', desc:'×500 — casi al final',                  cost:5e27,  sc:10.0, fx:'mult', v:500, max:1},
+  {id:'c10a',s:10,name:'pulso eterno',       desc:'+20B ev/click',                         cost:20e27, sc:4.5,  fx:'click',v:2e10,max:3},
+  {id:'m10b',s:10,name:'multiplicador ×2000',desc:'×2000 — poder absoluto',                cost:2e30,  sc:99,   fx:'mult', v:2000,max:1},
+];
+
+const MILESTONES = [
+  {id:'ms_c100',   name:'primer centenar',    desc:'100 clicks totales',         icon:'◉',check:()=>G.totalClicks>=100,   rw:'click',rv:2,   rt:'+2 ev/click'},
+  {id:'ms_e1k',    name:'umbral vital',       desc:'1k ev totales',              icon:'◈',check:()=>G.totalEarned>=1e3,   rw:'mult', rv:1.15,rt:'×1.15 mult'},
+  {id:'ms_c1k',    name:'ritmo constante',    desc:'1k clicks',                  icon:'◉',check:()=>G.totalClicks>=1000,  rw:'click',rv:8,   rt:'+8 ev/click'},
+  {id:'ms_a5',     name:'red autónoma',       desc:'5 ev/s auto',                icon:'⟳',check:()=>G.autoClickers>=5,   rw:'auto', rv:1,   rt:'+1 ev/s'},
+  {id:'ms_e50k',   name:'corriente verde',    desc:'50k ev totales',             icon:'◈',check:()=>G.totalEarned>=5e4,   rw:'mult', rv:1.3, rt:'×1.3 mult'},
+  {id:'ms_c10k',   name:'pulso constante',    desc:'10k clicks',                 icon:'◉',check:()=>G.totalClicks>=10000, rw:'click',rv:30,  rt:'+30 ev/click'},
+  {id:'ms_s2',     name:'crecimiento',        desc:'llegar a etapa 2',           icon:'↑',check:()=>G.stage>=2,           rw:'mult', rv:1.5, rt:'×1.5 mult'},
+  {id:'ms_e10m',   name:'marea verde',        desc:'10M ev totales',             icon:'◈',check:()=>G.totalEarned>=1e7,   rw:'auto', rv:20,  rt:'+20 ev/s'},
+  {id:'ms_a100',   name:'raíces profundas',   desc:'100 ev/s auto',              icon:'⟳',check:()=>G.autoClickers>=100,  rw:'mult', rv:1.4, rt:'×1.4 mult'},
+  {id:'ms_c100k',  name:'el incansable',      desc:'100k clicks',                icon:'◉',check:()=>G.totalClicks>=100000,rw:'click',rv:200, rt:'+200 ev/click'},
+  {id:'ms_s3',     name:'floración',          desc:'llegar a etapa 3',           icon:'↑',check:()=>G.stage>=3,           rw:'mult', rv:2,   rt:'×2 mult'},
+  {id:'ms_e1b',    name:'colapso inminente',  desc:'1B ev totales',              icon:'◈',check:()=>G.totalEarned>=1e9,   rw:'auto', rv:1000,rt:'+1k ev/s'},
+  {id:'ms_s4',     name:'sobrecarga',         desc:'llegar a etapa 4',           icon:'↑',check:()=>G.stage>=4,           rw:'mult', rv:2.5, rt:'×2.5 mult'},
+  {id:'ms_e1t',    name:'singularidad',       desc:'1T ev totales',              icon:'★',check:()=>G.totalEarned>=1e12,  rw:'mult', rv:3,   rt:'×3 mult'},
+  {id:'ms_s5',     name:'colapso',            desc:'llegar a etapa 5',           icon:'↑',check:()=>G.stage>=5,           rw:'mult', rv:3,   rt:'×3 mult'},
+  {id:'ms_heaven', name:'el cielo',           desc:'500T ev — ascensión',        icon:'☁',check:()=>G.totalEarned>=5e14,  rw:'none', rv:0,   rt:'bienvenido al cielo'},
+  {id:'ms_s6',     name:'singularidad',       desc:'llegar a etapa 6',           icon:'↑',check:()=>G.stage>=6,           rw:'mult', rv:4,   rt:'×4 mult'},
+  {id:'ms_wasteland','name':'mundo olvidado', desc:'500Sx ev — el mundo murió',  icon:'💀',check:()=>G.totalEarned>=5e23, rw:'none', rv:0,   rt:'bienvenido al mundo abandonado'},
+  {id:'ms_s7',     name:'ascensión',          desc:'llegar a etapa 7',           icon:'✦',check:()=>G.stage>=7,           rw:'mult', rv:5,   rt:'×5 mult'},
+  {id:'ms_inferno','name':'el inframundo',    desc:'6e29 ev — el infierno abre', icon:'🔥',check:()=>G.totalEarned>=6e29, rw:'none', rv:0,   rt:'bienvenido al inframundo'},
+  {id:'ms_s8',     name:'trascendencia',      desc:'llegar a etapa 8',           icon:'↑',check:()=>G.stage>=8,           rw:'mult', rv:6,   rt:'×6 mult'},
+  {id:'ms_s9',     name:'vacío',              desc:'llegar a etapa 9',           icon:'↑',check:()=>G.stage>=9,           rw:'mult', rv:8,   rt:'×8 mult'},
+  {id:'ms_s10',    name:'eternidad',          desc:'llegar a etapa 10',          icon:'∞',check:()=>G.stage>=10,          rw:'mult', rv:10,  rt:'×10 mult'},
+];
+
+// DOM
+const $=id=>document.getElementById(id);
+const $energy=$('energy-display'),$total=$('total-display'),$epsHdr=$('eps-hdr'),
+      $clicksD=$('clicks-display'),$epsD=$('eps-display'),$progF=$('prog-fill'),
+      $progPct=$('prog-pct'),$sSel=$('stage-name'),$orb=$('orb'),
+      $orbWrap=$('orb-wrap'),$fillRing=$('fill-ring'),$ocTimer=$('oc-timer'),
+      $shopList=$('shop-list'),$game=$('game'),$loading=$('loading'),
+      $endScr=$('endscreen'),$presB=$('prestige-badge'),$toast=$('toast'),
+      $abilBar=$('ability-bar'),$comboD=$('combo-display'),
+      $cpsV=$('cps-val'),$multV=$('mult-val'),$autoV=$('auto-val'),
+      $presV=$('prestige-val'),$msRow=$('milestone-row'),$flash=$('event-flash'),
+      $trScreen=$('transition-screen'),$acWarn=$('anticheat-warn'),
+      $acCount=$('ac-countdown'),$progLabel=$('prog-label');
+
+let orbSize=120, bgMode=1, currentTab='upgrades', updateOpen=true;
+
+// UPDATE POPUP
+function closeUpdate(){
+  $('update-popup').style.display='none';
+  updateOpen=false;
+  $('loading').style.display='flex';
+  startLoading();
+}
+
+function startLoading(){
+  const bar=$('load-bar'),pct=$('load-pct'),DUR=13000,start=Date.now();
+  function tl(){
+    const p=Math.min((Date.now()-start)/DUR,1),v=p<.5?2*p*p:-1+(4-2*p)*p;
+    bar.style.width=Math.round(v*100)+'%';pct.textContent=Math.round(v*100)+'%';
+    p<1?requestAnimationFrame(tl):enterGame();
+  }
+  requestAnimationFrame(tl);
+}
+
+function enterGame(){
+  $('loading').classList.add('fade-out');
+  setTimeout(()=>$('loading').style.display='none',1300);
+  $game.classList.add('visible');
+  if(G.prestigeCount>0)$presB.style.display='block';
+  setOrbSize(orbSize);
+  $orbWrap.addEventListener('pointerdown',handleClick);
+  buildShop();buildMilestoneRow();startBgCanvas();
+  setInterval(gameTick,100);
+  requestAnimationFrame(renderLoop);
+}
+
+// ── ORB ─────────────────────────────────────────────────
+function setOrbSize(sz){orbSize=Math.max(80,Math.min(sz,255));$orb.style.width=orbSize+'px';$orb.style.height=orbSize+'px';}
+
+// ── ANTICHEAT ────────────────────────────────────────────
+let acIntervalTimer=null;
+function checkAnticheat(){
+  const now=Date.now();
+  G.clicksInWindow=G.clicksInWindow.filter(t=>now-t<1000);
+  if(G.clicksInWindow.length>10&&!G.acBlocked){
+    triggerAnticheat();
+  }
+}
+
+function triggerAnticheat(){
+  G.acBlocked=true;
+  G.acBlockEnd=Date.now()+10000;
+  $acWarn.classList.add('show');
+  let countdown=10;
+  $acCount.textContent=countdown;
+  clearInterval(acIntervalTimer);
+  acIntervalTimer=setInterval(()=>{
+    countdown--;
+    $acCount.textContent=countdown;
+    if(countdown<=0){
+      clearInterval(acIntervalTimer);
+      G.acBlocked=false;
+      $acWarn.classList.remove('show');
+    }
+  },1000);
+}
+
+// ── CLICK ────────────────────────────────────────────────
+let lastClickTime=0,comboTimeout=null;
+function handleClick(e){
+  if(G.gameOver) return;
+  if(G.acBlocked) return;
+  const now=Date.now();
+  if(now-lastClickTime<20)return;
+  lastClickTime=now;
+  G.clicksInWindow.push(now);
+  checkAnticheat();
+  if(G.acBlocked)return;
+  G.totalClicks++;
+
+  let earned=G.clickPower*G.multiplier*G.prestigeMult;
+  if(G.overchargeActive&&now<G.overchargeEnd)earned*=2.5;
+  if(G.frenzyActive&&now<G.frenzyEnd)earned*=5;
+  if(G.voidActive&&now<G.voidEnd)earned*=15;
+  if(G.divineActive&&now<G.divineEnd)earned*=30;
+  if(G.infernoActive&&now<G.infernoEnd)earned*=80;
+
+  if(G.comboMax>1){
+    clearTimeout(comboTimeout);
+    G.comboCount=Math.min(G.comboCount+1,G.comboMax);
+    const bonus=1+(G.comboCount/G.comboMax)*1.8;
+    earned*=bonus;
+    if(G.comboCount>2){$comboD.textContent='combo ×'+G.comboCount+' [+'+Math.round((bonus-1)*100)+'%]';$comboD.classList.add('show');}
+    comboTimeout=setTimeout(()=>{G.comboCount=0;$comboD.classList.remove('show');},1500);
+  }
+
+  addEnergy(earned);
+  spawnClickParticles(e.clientX,e.clientY,earned);
+  $orb.classList.remove('clicked');void $orb.offsetWidth;$orb.classList.add('clicked');
+  setTimeout(()=>$orb.classList.remove('clicked'),260);
+  checkMilestones();
+}
+
+function addEnergy(amt){G.energy+=amt;G.totalEarned+=amt;checkStageUp();checkWorldTheme();}
+
+function checkStageUp(){
+  for(const[n,cfg]of Object.entries(STAGES)){
+    const sn=+n;
+    if(G.stage<sn&&G.totalEarned>=cfg.thresh&&cfg.thresh>0){setStage(sn);break;}
+  }
+}
+
+function setStage(n){
+  G.stage=n;
+  const cfg=STAGES[n];
+  $sSel.textContent=cfg.name;
+  // bgMode by stage
+  if(n<=3)bgMode=n;
+  else if(n<=5)bgMode=4;
+  else if(n<=7)bgMode=5;
+  else bgMode=6;
+  buildShop();buildMilestoneRow();
+  showToast('✦ etapa '+n+' — '+cfg.name.toLowerCase());
+  flashScreen();
+}
+
+// ── WORLD THEMES ─────────────────────────────────────────
+function checkWorldTheme(){
+  if(!G.heavenUnlocked&&G.totalEarned>=G.heavenThreshold){
+    G.heavenUnlocked=true; triggerThemeTransition('heaven');
+  }
+  if(!G.wastelandUnlocked&&G.totalEarned>=G.wastelandThreshold){
+    G.wastelandUnlocked=true; triggerThemeTransition('wasteland');
+  }
+  if(!G.infernoUnlocked&&G.totalEarned>=G.infernoThreshold){
+    G.infernoUnlocked=true; triggerThemeTransition('inferno');
+  }
+}
+
+const THEME_CONFIG={
+  heaven:{title:'ascensión',sub:'has llegado al cielo — 500 billones de energía',badge:'☁ CIELO',bclass:'heaven',canvasId:'heaven-canvas',bgFn:drawHeavenCanvas},
+  wasteland:{title:'mundo abandonado',sub:'el mundo murió — 500 sextillones de energía',badge:'💀 VACÍO',bclass:'wasteland',canvasId:'wasteland-canvas',bgFn:drawWastelandCanvas},
+  inferno:{title:'inframundo',sub:'el infierno se abre — 6×10²⁹ de energía',badge:'🔥 INFIERNO',bclass:'inferno',canvasId:'inferno-canvas',bgFn:drawInfernoCanvas},
+};
+
+function triggerThemeTransition(theme){
+  const cfg=THEME_CONFIG[theme];
+  G.worldTheme=theme;
+  const tr=$trScreen;
+  tr.className='show '+theme;
+  $('tr-title').textContent=cfg.title;
+  $('tr-sub').textContent=cfg.sub;
+  setTimeout(()=>{
+    document.body.className='theme-'+theme;
+    // update badge
+    const bw=$('theme-badge-wrap');
+    bw.innerHTML=`<div class="theme-badge ${cfg.bclass}">${cfg.badge}</div>`;
+    // start theme canvas
+    const c=$(cfg.canvasId);
+    c.classList.add('show');
+    c.width=window.innerWidth;c.height=window.innerHeight;
+    startThemeCanvas(theme);
+    showToast('✦ '+cfg.title+' — nuevo mundo desbloqueado');
+    setTimeout(()=>tr.classList.remove('show'),2500);
+  },2000);
+}
+
+// ── GAME TICK ────────────────────────────────────────────
+let lastTick=Date.now();
+function gameTick(){
+  if(G.gameOver)return;
+  const now=Date.now(),dt=(now-lastTick)/1000;lastTick=now;
+
+  if(G.autoClickers>0){
+    let gen=G.autoClickers*dt*G.multiplier*G.prestigeMult;
+    if(G.overchargeActive&&now<G.overchargeEnd)gen*=2.5;
+    if(G.frenzyActive&&now<G.frenzyEnd)gen*=5;
+    if(G.voidActive&&now<G.voidEnd)gen*=15;
+    if(G.divineActive&&now<G.divineEnd)gen*=30;
+    if(G.infernoActive&&now<G.infernoEnd)gen*=80;
+    addEnergy(gen);
+  }
+
+  if(G.overchargeActive&&now>=G.overchargeEnd){G.overchargeActive=false;$orb.classList.remove('overcharge-active');}
+  if(G.frenzyActive&&now>=G.frenzyEnd){G.frenzyActive=false;$orb.classList.remove('frenzy-active');}
+  if(G.voidActive&&now>=G.voidEnd)G.voidActive=false;
+  if(G.divineActive&&now>=G.divineEnd)G.divineActive=false;
+  if(G.infernoActive&&now>=G.infernoEnd)G.infernoActive=false;
+
+  if(G.echoAvail){G.echoTimer+=100;if(G.echoTimer>=15000){G.echoTimer=0;triggerEcho();}}
+  if(G.bloomAvail){G.bloomTimer+=100;if(G.bloomTimer>=50000){G.bloomTimer=0;triggerBloom();}}
+  if(G.pulseChainAvail){G.pulseChainTimer+=100;if(G.pulseChainTimer>=25000){G.pulseChainTimer=0;triggerPulseChain();}}
+  if(G.novaAvail){G.novaTimer+=100;if(G.novaTimer>=70000){G.novaTimer=0;triggerNova();}}
+  if(G.harmonicsAvail){G.harmonicsTimer+=100;if(G.harmonicsTimer>=12000){G.harmonicsTimer=0;triggerHarmonics();}}
+  if(G.soulDrainAvail){G.soulDrainTimer+=100;if(G.soulDrainTimer>=8000){G.soulDrainTimer=0;triggerSoulDrain();}}
+
+  updateCooldownBars(now);
+  checkMilestones();
+
+  const fill=Math.min(G.totalEarned/G.endThreshold,1);
+  if(fill>=1&&!G.gameOver)triggerEnd();
+  updateUI();
+}
+
+function renderLoop(){if(!G.gameOver){drawBg();requestAnimationFrame(renderLoop);}}
+
+// ── UI ───────────────────────────────────────────────────
+function updateUI(){
+  $energy.textContent=fmtE(G.energy);
+  $total.textContent=fmtE(G.totalEarned);
+  $clicksD.textContent=fmtE(G.totalClicks);
+  const eps=G.autoClickers*G.multiplier*G.prestigeMult;
+  $epsD.textContent=fmtE(eps)+' ev/s';
+  $epsHdr.textContent=fmtE(eps)+'/s';
+  $cpsV.textContent=fmtE(G.clickPower*G.multiplier*G.prestigeMult);
+  $multV.textContent='×'+fmtE(G.multiplier);
+  $autoV.textContent=fmtE(G.autoClickers);
+  $presV.textContent='×'+G.prestigeMult.toFixed(2);
+
+  const fill=Math.min(G.totalEarned/G.endThreshold*100,100);
+  $progF.style.width=fill+'%';
+  $progPct.textContent=fill.toFixed(4)+'%';
+  $fillRing.style.setProperty('--fill',fill);
+
+  // sub-progress labels
+  let nextLabel='';
+  if(!G.heavenUnlocked)nextLabel='☁ cielo: '+pctOf(G.totalEarned,G.heavenThreshold);
+  else if(!G.wastelandUnlocked)nextLabel='💀 vacío: '+pctOf(G.totalEarned,G.wastelandThreshold);
+  else if(!G.infernoUnlocked)nextLabel='🔥 infierno: '+pctOf(G.totalEarned,G.infernoThreshold);
+  $progLabel.innerHTML='PULSO VITAL '+fill.toFixed(4)+'%'+(nextLabel?' | siguiente: '+nextLabel:'');
+
+  const now=Date.now();
+  let tt='';
+  if(G.infernoActive&&now<G.infernoEnd)tt='🔥 furia '+((G.infernoEnd-now)/1000).toFixed(1)+'s';
+  else if(G.divineActive&&now<G.divineEnd)tt='✦ divino '+((G.divineEnd-now)/1000).toFixed(1)+'s';
+  else if(G.voidActive&&now<G.voidEnd)tt='◆ vacío '+((G.voidEnd-now)/1000).toFixed(1)+'s';
+  else if(G.frenzyActive&&now<G.frenzyEnd)tt='🔥 frenesí '+((G.frenzyEnd-now)/1000).toFixed(1)+'s';
+  else if(G.overchargeActive&&now<G.overchargeEnd)tt='⚡ carga '+((G.overchargeEnd-now)/1000).toFixed(1)+'s';
+  $ocTimer.textContent=tt;tt?$ocTimer.classList.add('show'):$ocTimer.classList.remove('show');
+
+  document.querySelectorAll('.upgrade').forEach(el=>{
+    const id=el.dataset.id,upg=UPGRADES.find(u=>u.id===id);if(!upg)return;
+    const owned=G.upgrades[id]||0,cost=getUpgCost(upg);
+    if(owned>=upg.max){el.className='upgrade maxed';return;}
+    if(upg.s>G.stage){el.className='upgrade locked';return;}
+    el.className='upgrade'+(G.energy>=cost?' affordable':' cant-afford');
+    el.querySelector('.upg-cost').textContent=fmtE(cost)+' ev';
+    el.querySelector('.upg-owned').textContent=owned+'/'+upg.max;
+  });
+}
+
+function pctOf(v,max){const p=Math.min(v/max*100,100);return p.toFixed(2)+'%';}
+
+function updateCooldownBars(now){
+  const defs=[
+    {id:'btn-oc',cd:G.ocCooldown,end:G.ocCooldownEnd,dur:45000,clr:()=>G.ocCooldown=false},
+    {id:'btn-fz',cd:G.frenzyCD,end:G.frenzyEnd+120000,dur:120000,clr:()=>G.frenzyCD=false},
+    {id:'btn-vd',cd:G.voidCD,end:G.voidEnd+180000,dur:180000,clr:()=>G.voidCD=false},
+    {id:'btn-dv',cd:G.divineCD,end:G.divineEnd+240000,dur:240000,clr:()=>G.divineCD=false},
+    {id:'btn-if',cd:G.infernoCD,end:G.infernoEnd+360000,dur:360000,clr:()=>G.infernoCD=false},
+  ];
+  defs.forEach(d=>{
+    const btn=$(d.id);if(!btn||!d.cd)return;
+    const rem=Math.max(0,d.end-now),pct=(1-rem/d.dur)*100;
+    const bar=btn.querySelector('.ability-cd');if(bar)bar.style.width=pct+'%';
+    if(now>=d.end){d.clr();btn.disabled=false;if(bar)bar.style.width='100%';}
+  });
+}
+
+// ── SHOP ─────────────────────────────────────────────────
+function switchTab(t){
+  currentTab=t;
+  document.querySelectorAll('.shop-tab').forEach(el=>{
+    el.classList.toggle('active',(t==='upgrades'&&el.textContent.includes('mejoras'))||(t!=='upgrades'&&el.textContent.includes('logros')));
+  });
+  buildShop();
+}
+function buildShop(){$shopList.innerHTML='';currentTab==='upgrades'?buildUpgTab():buildMsTab();}
+
+const stageLabels={1:'germinación',2:'crecimiento',3:'floración',4:'sobrecarga',5:'colapso',6:'singularidad',7:'ascensión',8:'trascendencia',9:'vacío',10:'eternidad'};
+function buildUpgTab(){
+  UPGRADES.forEach(upg=>{
+    const el=document.createElement('div');el.className='upgrade';el.dataset.id=upg.id;
+    const owned=G.upgrades[upg.id]||0,cost=getUpgCost(upg),locked=upg.s>G.stage||owned>=upg.max;
+    el.innerHTML=`<div class="upg-tag">${stageLabels[upg.s]}</div>
+      <div class="upg-name">${upg.name}</div>
+      <div class="upg-desc">${upg.desc}</div>
+      <div class="upg-footer"><div class="upg-cost">${fmtE(cost)} ev</div><div class="upg-owned">${owned}/${upg.max}</div></div>`;
+    if(owned>=upg.max)el.classList.add('maxed');
+    else if(locked)el.classList.add('locked');
+    else if(G.energy<cost)el.classList.add('cant-afford');
+    else el.classList.add('affordable');
+    el.addEventListener('click',()=>buyUpgrade(upg.id));
+    $shopList.appendChild(el);
+  });
+}
+function buildMsTab(){
+  MILESTONES.forEach(ms=>{
+    const done=!!G.milestones[ms.id],el=document.createElement('div');
+    el.className='milestone-card'+(done?' done':'');
+    el.innerHTML=`<div class="ms-icon">${ms.icon}</div>
+      <div class="ms-info"><div class="ms-name">${ms.name}</div><div class="ms-desc">${ms.desc}</div><div class="ms-reward">${ms.rt}</div></div>
+      ${done?'<div class="ms-check">✓</div>':''}`;
+    $shopList.appendChild(el);
+  });
+}
+function buildMilestoneRow(){
+  $msRow.innerHTML='';
+  MILESTONES.slice(0,16).forEach(ms=>{
+    const pip=document.createElement('div');pip.className='ms-pip'+(G.milestones[ms.id]?' done':'');$msRow.appendChild(pip);
+  });
+}
+function getUpgCost(upg){return upg.cost*Math.pow(upg.sc,G.upgrades[upg.id]||0);}
+function buyUpgrade(id){
+  const upg=UPGRADES.find(u=>u.id===id);if(!upg)return;
+  const owned=G.upgrades[id]||0;
+  if(owned>=upg.max||upg.s>G.stage)return;
+  const cost=getUpgCost(upg);if(G.energy<cost)return;
+  G.energy-=cost;G.upgrades[id]=(owned+1);
+  switch(upg.fx){
+    case 'mult':       G.multiplier*=upg.v;break;
+    case 'auto':       G.autoClickers+=upg.v;break;
+    case 'size':       setOrbSize(orbSize+upg.v);break;
+    case 'click':      G.clickPower+=upg.v;break;
+    case 'combo':      G.comboMax=20;showToast('◎ combo activado');break;
+    case 'echo':       G.echoAvail=true;showToast('◎ eco activado');break;
+    case 'bloom':      G.bloomAvail=true;showToast('✿ floración activada');break;
+    case 'pchain':     G.pulseChainAvail=true;showToast('✦ pulse chain activado');break;
+    case 'nova':       G.novaAvail=true;showToast('★ nova activada');break;
+    case 'harm':       G.harmonicsAvail=true;showToast('◈ armónicos activados');break;
+    case 'soul':       G.soulDrainAvail=true;showToast('☠ drenar almas activado');break;
+    case 'overcharge': G.overchargeAvail=true;addAbilBtn('oc','⚡ sobrecarga','oc-btn',triggerOvercharge);showToast('⚡ sobrecarga desbloqueada');break;
+    case 'frenzy':     G.frenzyAvail=true;addAbilBtn('fz','🔥 frenesí','fz-btn',triggerFrenzy);showToast('🔥 frenesí desbloqueado');break;
+    case 'void':       G.voidAvail=true;addAbilBtn('vd','◆ vacío','vd-btn',triggerVoid);showToast('◆ vacío desbloqueado');break;
+    case 'divine':     G.divineAvail=true;addAbilBtn('dv','✦ divino','dv-btn',triggerDivine);showToast('✦ divino desbloqueado');break;
+    case 'inferno':    G.infernoAvail=true;addAbilBtn('if','🔥 furia','hv-btn',triggerInferno);showToast('🔥 furia del infierno desbloqueada');break;
+  }
+  buildShop();
+}
+
+function addAbilBtn(type,label,cls,fn){
+  if($('btn-'+type))return;
+  const btn=document.createElement('button');btn.id='btn-'+type;btn.className='ability-btn '+cls;
+  btn.innerHTML=label+'<div class="ability-cd" style="width:0%"></div>';
+  btn.addEventListener('click',fn);$abilBar.appendChild(btn);
+}
+
+// ── ABILITIES ────────────────────────────────────────────
+function triggerOvercharge(){
+  if(G.ocCooldown||G.overchargeActive)return;
+  G.overchargeActive=true;G.overchargeEnd=Date.now()+6000;
+  G.ocCooldown=true;G.ocCooldownEnd=Date.now()+45000;
+  $orb.classList.add('overcharge-active');
+  cdBtn('btn-oc');showToast('⚡ sobrecarga ×2.5 — 6s');flashScreen();
+  setTimeout(()=>$orb.classList.remove('overcharge-active'),6000);
+}
+function triggerFrenzy(){
+  if(G.frenzyCD||G.frenzyActive)return;
+  G.frenzyActive=true;G.frenzyEnd=Date.now()+8000;G.frenzyCD=true;
+  $orb.classList.add('frenzy-active');cdBtn('btn-fz');showToast('🔥 frenesí ×5 — 8s');flashScreen();
+  setTimeout(()=>$orb.classList.remove('frenzy-active'),8000);
+}
+function triggerVoid(){
+  if(G.voidCD||G.voidActive)return;
+  G.voidActive=true;G.voidEnd=Date.now()+12000;G.voidCD=true;
+  cdBtn('btn-vd');showToast('◆ vacío ×15 — 12s');flashScreen();
+}
+function triggerDivine(){
+  if(G.divineCD||G.divineActive)return;
+  G.divineActive=true;G.divineEnd=Date.now()+20000;G.divineCD=true;
+  cdBtn('btn-dv');showToast('✦ divino ×30 — 20s');flashScreen();
+}
+function triggerInferno(){
+  if(G.infernoCD||G.infernoActive)return;
+  G.infernoActive=true;G.infernoEnd=Date.now()+25000;G.infernoCD=true;
+  cdBtn('btn-if');showToast('🔥 furia del infierno ×80 — 25s');flashScreen();
+}
+function cdBtn(id){const b=$(id);if(b){b.disabled=true;const bar=b.querySelector('.ability-cd');if(bar)bar.style.width='0%';}}
+
+// ── PASSIVES ────────────────────────────────────────────
+function triggerEcho(){const e=G.clickPower*G.multiplier*G.prestigeMult*12;addEnergy(e);showToast('◎ eco +'+fmtE(e)+' ev');spawnClickParticles(window.innerWidth/2,window.innerHeight/2,e);}
+function triggerBloom(){const e=G.autoClickers*45*G.multiplier*G.prestigeMult;addEnergy(e);showToast('✿ floración +'+fmtE(e)+' ev');flashScreen();ringBurst(8);}
+function triggerPulseChain(){const e=G.autoClickers*12*G.multiplier*G.prestigeMult;addEnergy(e);showToast('✦ pulse chain +'+fmtE(e)+' ev');ringBurst(6);}
+function triggerNova(){const e=G.autoClickers*130*G.multiplier*G.prestigeMult;addEnergy(e);showToast('★ nova +'+fmtE(e)+' ev');flashScreen();ringBurst(12);}
+function triggerHarmonics(){addEnergy(G.totalEarned*.0003*G.multiplier);}
+function triggerSoulDrain(){const e=G.autoClickers*20*G.multiplier*G.prestigeMult;addEnergy(e);}
+
+function ringBurst(count){
+  const rect=$orb.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+  const colors={green:'var(--g4)',heaven:'gold',wasteland:'#8b6914',inferno:'#cc2200'};
+  const col=colors[G.worldTheme]||'var(--g4)';
+  for(let i=0;i<count;i++){
+    const ring=document.createElement('div');ring.className='pulse-ring';
+    const sz=orbSize+20+i*30;ring.style.borderColor=col;
+    ring.style.cssText+=`width:${sz}px;height:${sz}px;top:${cy-sz/2}px;left:${cx-sz/2}px;animation-delay:${i*.09}s`;
+    document.body.appendChild(ring);setTimeout(()=>ring.remove(),1000);
+  }
+}
+
+// ── MILESTONES ───────────────────────────────────────────
+function checkMilestones(){
+  MILESTONES.forEach(ms=>{
+    if(G.milestones[ms.id])return;
+    if(ms.check()){
+      G.milestones[ms.id]=true;
+      switch(ms.rw){case 'click':G.clickPower+=ms.rv;break;case 'mult':if(ms.rv>1)G.multiplier*=ms.rv;break;case 'auto':G.autoClickers+=ms.rv;break;}
+      showToast('★ '+ms.name+' — '+ms.rt);
+      buildMilestoneRow();if(currentTab==='milestones')buildShop();
+    }
+  });
+}
+
+// ── END ─────────────────────────────────────────────────
+function triggerEnd(){
+  G.gameOver=true;
+  const elapsed=Math.floor((Date.now()-G.startTime)/1000);
+  $('end-total').textContent=fmtE(G.totalEarned);
+  $('end-clicks').textContent=fmtE(G.totalClicks);
+  $('end-time').textContent=Math.floor(elapsed/60)+'m '+elapsed%60+'s';
+  const nm=(G.prestigeMult*1.5).toFixed(2);
+  $('prestige-mult-btn').textContent=nm;
+  $('prestige-bonus-txt').textContent='prestige ×'+nm+' permanente (tienes '+G.prestigeCount+')';
+  const themeColors={green:{bg:G.g0,title:'var(--g6)',sub:'var(--g3)'},heaven:{bg:'linear-gradient(180deg,#e8f6ff,#c4e8ff)',title:'#1a4a6b',sub:'#5a8fa8'},wasteland:{bg:'linear-gradient(180deg,#1a1208,#0d0a04)',title:'#c8a876',sub:'#8b6914'},inferno:{bg:'linear-gradient(180deg,#1a0000,#0d0000)',title:'#ff4400',sub:'#cc2200'}};
+  const tc=themeColors[G.worldTheme]||themeColors.green;
+  $endScr.style.background=tc.bg||'var(--g0)';
+  $('end-title').style.color=tc.title;$('end-sub').style.color=tc.sub;
+  const titles={green:'fin del ciclo',heaven:'ascensión completa',wasteland:'el mundo termina',inferno:'el infierno cae'};
+  $('end-title').textContent=titles[G.worldTheme]||'fin';
+  $endScr.classList.add('show');startEndCanvas();
+}
+function doPrestige(){localStorage.setItem('vp_prestige',(G.prestigeMult*1.5).toFixed(4));localStorage.setItem('vp_prestige_n',G.prestigeCount+1);location.reload();}
+function doComplete(){$endScr.innerHTML=`<div class="end-title" style="font-size:2rem">run completada</div><div class="end-sub" style="margin-bottom:2rem">el ciclo llegó a su fin</div><button class="end-btn" onclick="location.reload()">reiniciar</button>`;}
+
+// ── PARTICLES ────────────────────────────────────────────
+function spawnClickParticles(x,y,earned){
+  const count=Math.min(3+Math.floor(Math.log10(earned+1)),14);
+  const particleColors={green:'var(--g5)',heaven:'gold',wasteland:'#c8a876',inferno:'#ff4400'};
+  const col=particleColors[G.worldTheme]||'var(--g5)';
+  for(let i=0;i<count;i++){
+    const p=document.createElement('div');p.className='click-particle';
+    p.style.background=col;
+    const sz=2+Math.random()*5,angle=Math.random()*Math.PI*2,dist=28+Math.random()*65;
+    p.style.cssText=`background:${col};width:${sz}px;height:${sz}px;top:${y-sz/2}px;left:${x-sz/2}px;--tx:${Math.cos(angle)*dist}px;--ty:${Math.sin(angle)*dist}px;--dur:${.35+Math.random()*.45}s;position:fixed;pointer-events:none;border-radius:50%;z-index:50;animation:particleFly var(--dur) ease-out forwards;`;
+    document.body.appendChild(p);setTimeout(()=>p.remove(),950);
+  }
+  const n=document.createElement('div');n.className='click-number';
+  n.style.color=col;n.textContent='+'+fmtE(earned);
+  n.style.cssText+=`top:${y-18}px;left:${x+10}px;`;
+  document.body.appendChild(n);setTimeout(()=>n.remove(),960);
+}
+
+function flashScreen(){
+  $flash.style.background={green:'rgba(0,255,68,.04)',heaven:'rgba(255,215,0,.06)',wasteland:'rgba(139,105,20,.06)',inferno:'rgba(255,68,0,.06)'}[G.worldTheme]||'rgba(0,255,68,.04)';
+  void $flash.offsetWidth;$flash.classList.add('flash');setTimeout(()=>$flash.classList.remove('flash'),150);
+}
+
+// ── BG CANVAS ────────────────────────────────────────────
+const bgC=$('bg-canvas'),bgCtx=bgC.getContext('2d');
+let bgParts=[],bgRoots=[],bgT=0;
+
+function startBgCanvas(){
+  bgC.width=window.innerWidth;bgC.height=window.innerHeight;
+  initBgParts();initRoots();
+  window.addEventListener('resize',()=>{bgC.width=window.innerWidth;bgC.height=window.innerHeight;initBgParts();initRoots();});
+}
+function initBgParts(){bgParts=[];for(let i=0;i<90;i++)bgParts.push({x:Math.random()*bgC.width,y:Math.random()*bgC.height,r:.4+Math.random()*2.2,speed:.08+Math.random()*.4,alpha:.04+Math.random()*.18,drift:(Math.random()-.5)*.5});}
+function initRoots(){bgRoots=[];for(let i=0;i<20;i++){const cx=bgC.width/2,cy=bgC.height/2;bgRoots.push({points:[{x:cx,y:cy}],angle:(i/20)*Math.PI*2+(Math.random()-.5)*.4,speed:.4+Math.random()*.85,wiggle:.03+Math.random()*.09,alpha:.02+Math.random()*.045,width:.4+Math.random()*1.1});}}
+
+function drawBg(){
+  if(G.worldTheme!=='green'){bgCtx.clearRect(0,0,bgC.width,bgC.height);return;}
+  const w=bgC.width,h=bgC.height;bgCtx.clearRect(0,0,w,h);bgT+=.01;
+  bgParts.forEach(p=>{
+    const spd=bgMode>=5?p.speed*3:bgMode>=4?p.speed*1.8:p.speed;
+    p.y-=spd;p.x+=p.drift;
+    if(p.y<-4){p.y=h+4;p.x=Math.random()*w;}if(p.x<-4||p.x>w+4)p.x=Math.random()*w;
+    const a=bgMode>=5?p.alpha*4:bgMode>=4?p.alpha*2.5:bgMode>=3?p.alpha*1.8:bgMode>=2?p.alpha*1.4:p.alpha;
+    bgCtx.beginPath();bgCtx.arc(p.x,p.y,p.r*(bgMode>=4?1.6:1),0,Math.PI*2);
+    bgCtx.fillStyle=bgMode>=4?`rgba(0,255,68,${a})`:`rgba(34,160,42,${a})`;bgCtx.fill();
+  });
+  if(bgMode>=2)bgRoots.forEach(root=>{
+    const maxP=bgMode>=5?240:200;
+    if(root.points.length<maxP){const l=root.points[root.points.length-1];root.angle+=(Math.random()-.5)*root.wiggle;root.points.push({x:l.x+Math.cos(root.angle)*root.speed,y:l.y+Math.sin(root.angle)*root.speed});}
+    else{root.points.shift();const l=root.points[root.points.length-1];root.angle+=(Math.random()-.5)*root.wiggle;root.points.push({x:l.x+Math.cos(root.angle)*root.speed,y:l.y+Math.sin(root.angle)*root.speed});}
+    if(root.points.length<2)return;
+    bgCtx.beginPath();bgCtx.moveTo(root.points[0].x,root.points[0].y);
+    for(let i=1;i<root.points.length;i++)bgCtx.lineTo(root.points[i].x,root.points[i].y);
+    const a=bgMode>=5?root.alpha*6:bgMode>=4?root.alpha*3.5:bgMode>=3?root.alpha*2:root.alpha;
+    bgCtx.strokeStyle=(bgMode>=4?`rgba(0,255,68,`:`rgba(22,92,26,`)+a+')';
+    bgCtx.lineWidth=root.width*(bgMode>=4?1.6:1);bgCtx.stroke();
+  });
+  if(bgMode>=3){
+    const cx=w/2,cy=h/2,pulse=.5+.5*Math.sin(bgT*(bgMode>=5?8:4));
+    const gr=bgCtx.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*.65);
+    gr.addColorStop(0,`rgba(0,255,68,${.05*pulse})`);gr.addColorStop(.5,`rgba(0,255,68,${.018*pulse})`);gr.addColorStop(1,'rgba(0,255,68,0)');
+    bgCtx.fillStyle=gr;bgCtx.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=5){bgCtx.fillStyle=`rgba(0,20,5,.03)`;bgCtx.fillRect(0,y,w,1);}
+  }
+  if(bgMode>=5){const t=bgT*10;for(let i=0;i<5;i++){const sx=Math.sin(t+i*1.26)*w*.43+w/2,sy=Math.cos(t+i*1.1)*h*.33+h/2;bgCtx.beginPath();bgCtx.moveTo(w/2,h/2);bgCtx.lineTo(sx,sy);bgCtx.strokeStyle=`rgba(0,255,68,${.04+Math.random()*.04})`;bgCtx.lineWidth=.7;bgCtx.stroke();}}
+  if(bgMode>=6){for(let i=0;i<8;i++){const a=bgT*5+i;bgCtx.beginPath();bgCtx.arc(Math.sin(a)*w*.4+w/2,Math.cos(a*1.3)*h*.35+h/2,1.5+Math.random()*2.5,0,Math.PI*2);bgCtx.fillStyle=`rgba(0,255,68,${.5+Math.random()*.5})`;bgCtx.fill();}}
+}
+
+// ── THEME CANVASES ───────────────────────────────────────
+let themeAnimating={heaven:false,wasteland:false,inferno:false};
+let hParts=[],wParts=[],iParts=[];
+let hTime=0,wTime=0,iTime=0;
+
+function startThemeCanvas(theme){
+  if(theme==='heaven'&&!themeAnimating.heaven){themeAnimating.heaven=true;initHeavenParts();drawHeavenCanvas();}
+  if(theme==='wasteland'&&!themeAnimating.wasteland){themeAnimating.wasteland=true;initWastelandParts();drawWastelandCanvas();}
+  if(theme==='inferno'&&!themeAnimating.inferno){themeAnimating.inferno=true;initInfernoParts();drawInfernoCanvas();}
+}
+
+const hC=$('heaven-canvas'),hCtx=hC.getContext('2d');
+function initHeavenParts(){hParts=[];for(let i=0;i<130;i++)hParts.push({x:Math.random()*hC.width,y:Math.random()*hC.height,r:.6+Math.random()*3,speed:.15+Math.random()*.7,alpha:.04+Math.random()*.16,drift:(Math.random()-.5)*.35,tw:Math.random()*Math.PI*2,tws:.01+Math.random()*.04,gold:Math.random()>.55});}
+function drawHeavenCanvas(){
+  if(!themeAnimating.heaven)return;
+  hCtx.clearRect(0,0,hC.width,hC.height);hTime+=.007;
+  hParts.forEach(p=>{p.y-=p.speed;p.x+=p.drift;p.tw+=p.tws;if(p.y<-4){p.y=hC.height+4;p.x=Math.random()*hC.width;}if(p.x<-4||p.x>hC.width+4)p.x=Math.random()*hC.width;const tw=.5+.5*Math.sin(p.tw),a=p.alpha*tw;if(p.gold){const gr=hCtx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*2.2);gr.addColorStop(0,`rgba(255,215,0,${a*2.5})`);gr.addColorStop(1,'rgba(255,215,0,0)');hCtx.beginPath();hCtx.arc(p.x,p.y,p.r*2.2,0,Math.PI*2);hCtx.fillStyle=gr;hCtx.fill();}else{hCtx.beginPath();hCtx.arc(p.x,p.y,p.r,0,Math.PI*2);hCtx.fillStyle=`rgba(255,255,255,${a})`;hCtx.fill();}});
+  const cx=hC.width/2;for(let i=0;i<6;i++){const x=cx+(i-2.5)*hC.width*.14,pulse=.5+.5*Math.sin(hTime*1.8+i),gr=hCtx.createLinearGradient(x,0,x,hC.height*.65);gr.addColorStop(0,`rgba(255,255,255,${.05*pulse})`);gr.addColorStop(1,'rgba(255,255,255,0)');hCtx.beginPath();hCtx.moveTo(x-25,0);hCtx.lineTo(x+25,0);hCtx.lineTo(x+90,hC.height*.65);hCtx.lineTo(x-90,hC.height*.65);hCtx.closePath();hCtx.fillStyle=gr;hCtx.fill();}
+  requestAnimationFrame(drawHeavenCanvas);
+}
+
+const wC=$('wasteland-canvas'),wCtx=wC.getContext('2d');
+function initWastelandParts(){wParts=[];for(let i=0;i<60;i++)wParts.push({x:Math.random()*wC.width,y:Math.random()*wC.height,r:.5+Math.random()*3,vx:(Math.random()-.5)*1.2,vy:-.1-Math.random()*.3,alpha:.05+Math.random()*.15,life:1,decay:.002+Math.random()*.005});}
+function drawWastelandCanvas(){
+  if(!themeAnimating.wasteland)return;
+  wCtx.clearRect(0,0,wC.width,wC.height);wTime+=.006;
+  wParts.forEach((p,i)=>{p.x+=p.vx;p.y+=p.vy;p.vx+=(Math.random()-.5)*.1;p.life-=p.decay;if(p.life<=0){wParts[i]={x:Math.random()*wC.width,y:wC.height+10,r:.5+Math.random()*3,vx:(Math.random()-.5)*1.2,vy:-.1-Math.random()*.3,alpha:.05+Math.random()*.15,life:1,decay:.002+Math.random()*.005};return;}wCtx.beginPath();wCtx.arc(p.x,p.y,p.r,0,Math.PI*2);wCtx.fillStyle=`rgba(${Math.random()>.5?'139,105,20':'200,168,118'},${p.alpha*p.life})`;wCtx.fill();});
+  // cracks
+  wCtx.strokeStyle='rgba(74,50,16,.06)';wCtx.lineWidth=.5;
+  for(let i=0;i<3;i++){wCtx.beginPath();const sx=Math.sin(wTime+i*2.1)*wC.width*.4+wC.width/2;wCtx.moveTo(sx,0);wCtx.lineTo(sx+(Math.random()-.5)*80,wC.height);wCtx.stroke();}
+  requestAnimationFrame(drawWastelandCanvas);
+}
+
+const iC=$('inferno-canvas'),iCtx=iC.getContext('2d');
+function initInfernoParts(){iParts=[];for(let i=0;i<100;i++)iParts.push({x:Math.random()*iC.width,y:iC.height+Math.random()*200,r:.5+Math.random()*4,speed:.3+Math.random()*1.5,alpha:.06+Math.random()*.2,drift:(Math.random()-.5)*.8,life:Math.random()});}
+function drawInfernoCanvas(){
+  if(!themeAnimating.inferno)return;
+  iCtx.clearRect(0,0,iC.width,iC.height);iTime+=.012;
+  // lava glow at bottom
+  const gr=iCtx.createLinearGradient(0,iC.height*.7,0,iC.height);gr.addColorStop(0,'rgba(200,50,0,0)');gr.addColorStop(1,`rgba(180,20,0,${.12+.06*Math.sin(iTime*3)})`);iCtx.fillStyle=gr;iCtx.fillRect(0,iC.height*.7,iC.width,iC.height*.3);
+  iParts.forEach((p,i)=>{p.y-=p.speed;p.x+=p.drift+(Math.random()-.5)*.3;p.life-=.008;if(p.y<-10||p.life<=0){iParts[i]={x:Math.random()*iC.width,y:iC.height+10,r:.5+Math.random()*4,speed:.3+Math.random()*1.5,alpha:.06+Math.random()*.2,drift:(Math.random()-.5)*.8,life:1};return;}const heat=1-p.y/iC.height,r=Math.round(200+55*heat),g=Math.round(p.y<iC.height*.5?30:80),a=p.alpha*p.life;iCtx.beginPath();iCtx.arc(p.x,p.y,p.r,0,Math.PI*2);iCtx.fillStyle=`rgba(${r},${g},0,${a})`;iCtx.fill();});
+  // lightning
+  if(Math.random()>.95){const lx=Math.random()*iC.width;iCtx.beginPath();iCtx.moveTo(lx,0);for(let s=0;s<8;s++){iCtx.lineTo(lx+(Math.random()-.5)*60,s*iC.height/8);}iCtx.strokeStyle=`rgba(255,80,0,${.3+Math.random()*.4})`;iCtx.lineWidth=1.5;iCtx.stroke();}
+  requestAnimationFrame(drawInfernoCanvas);
+}
+
+// ── END CANVAS ───────────────────────────────────────────
+function startEndCanvas(){
+  const c=$('end-canvas'),ctx=c.getContext('2d');c.width=window.innerWidth;c.height=window.innerHeight;
+  const cols={green:['46,204,56','0,255,68'],heaven:['255,215,0','255,255,255'],wasteland:['139,105,20','200,168,118'],inferno:['255,68,0','200,30,0']};
+  const cc=cols[G.worldTheme]||cols.green;
+  const parts=[];for(let i=0;i<350;i++){const a=Math.random()*Math.PI*2,s=.8+Math.random()*7;parts.push({x:c.width/2,y:c.height/2,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:1+Math.random()*4.5,alpha:.9,decay:.005+Math.random()*.012,col:cc[Math.random()>.5?0:1]});}
+  function draw(){ctx.clearRect(0,0,c.width,c.height);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.025;p.alpha-=p.decay;if(p.alpha<=0)return;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(${p.col},${p.alpha})`;ctx.fill();});if(parts.some(p=>p.alpha>0))requestAnimationFrame(draw);}
+  requestAnimationFrame(draw);
+}
+
+// ── TOAST ────────────────────────────────────────────────
+let toastTO;
+function showToast(msg){$toast.textContent=msg;$toast.classList.add('show');clearTimeout(toastTO);toastTO=setTimeout(()=>$toast.classList.remove('show'),2800);}
+
+// ── FORMAT ───────────────────────────────────────────────
+function fmtE(v){
+  v=Math.abs(v);
+  if(v>=1e30)return (v/1e30).toFixed(2)+'No';
+  if(v>=1e27)return (v/1e27).toFixed(2)+'Oc';
+  if(v>=1e24)return (v/1e24).toFixed(2)+'Sp';
+  if(v>=1e21)return (v/1e21).toFixed(2)+'Sx';
+  if(v>=1e18)return (v/1e18).toFixed(2)+'Qi';
+  if(v>=1e15)return (v/1e15).toFixed(2)+'Q';
+  if(v>=1e12)return (v/1e12).toFixed(2)+'T';
+  if(v>=1e9) return (v/1e9).toFixed(2)+'B';
+  if(v>=1e6) return (v/1e6).toFixed(2)+'M';
+  if(v>=1e3) return (v/1e3).toFixed(2)+'k';
+  return Math.floor(v).toString();
+}
+</script>
+</body>
+</html>
+ENDOFFILE
+echo "done — $(wc -l < /mnt/user-data/outputs/verdant-pulse.html) lineas"
+}
+</script>
+</body>
+</html>
